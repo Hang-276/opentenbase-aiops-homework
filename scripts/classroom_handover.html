@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenTenBase 锁等待交接实验</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f4;color:#18333c;font:16px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:890px;margin:5vh auto;padding:0 22px 40px}header{border-top:5px solid #11685c;padding:20px 0}h1{font-size:clamp(27px,5vw,40px);line-height:1.23;margin:4px 0}h2{font-size:22px;margin:0 0 12px}.panel{background:white;border:1px solid #c6d3d0;border-radius:10px;padding:clamp(18px,3vw,30px);margin:14px 0}
+p{margin:8px 0 16px}button,.download{display:inline-block;font:inherit;padding:8px 17px;border:1px solid #155e56;border-radius:6px;background:#155e56;color:white;cursor:pointer}button:disabled{opacity:.55;cursor:wait}a{color:#115e54}.download{background:white;color:#155e56;text-decoration:none}label{display:block;margin:16px 0 5px;font-weight:600}input{max-width:100%;display:block;margin:3px 0 12px}small,.sub{color:#476267}#status{color:#79491f}details{margin:8px 0 20px}code{overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:8px;border-bottom:1px solid #d4deda}th{white-space:nowrap}
+h3{font-size:16px;margin:18px 0 4px}ul,ol{padding-left:1.5em;margin:4px 0 12px}li{margin:4px 0;overflow-wrap:anywhere}#evidence a{color:#155e56}#evidence small{color:#476267}</style></head><body><main id="lab" data-phase="loading">
+<header><small>OpenTenBase · 会话异常诊断</small><h1>锁等待交接实验</h1></header>
+<section class="panel" id="intro" hidden><p>依次下载并上传两张新工单，看完判定后确认收尾。</p><p class="sub">截图和只读观测会发送给视觉模型。首次启动可能需几分钟。</p><button id="start">开始实库演示</button></section>
+<section class="panel" id="ticket" hidden><h2>交接工单 <span id="number"></span> / 2</h2>
+<p>请在倒计时结束前上传本张工单。剩余 <time id="upload-time"></time></p>
+<a id="download" class="download" download>下载工单 PNG</a>
+<form id="form"><label for="image">选择下载的 PNG</label><input required type="file" accept="image/png" id="image"><button id="submit">上传核查</button></form></section>
+<section class="panel" id="diagnosis" hidden><small>交接判定</small><h2 id="verdict"></h2>
+<p id="reason"></p><p>请求 ID　<code id="request"></code><br>采样时间（UTC）　<time id="observed"></time></p>
+<div id="evidence"></div>
+<details><summary>模型原文与完整 SQL 观测</summary><p id="model"></p><pre id="fields"></pre></details>
+<p>确认后独立复查、释放剩余锁并核对计数及回执。确认剩余 <time id="confirm-time"></time></p>
+<button id="advance">确认收尾</button></section>
+<section class="panel" id="summary" hidden><h2 id="outcome"></h2>
+<div id="results" class="scroll"><table><thead><tr><th>案例</th><th>请求 ID</th><th>交接判定</th><th>最终计数</th><th>最终回执</th><th>单例验收</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="detail"></p><a id="json" download>下载验收 JSON</a><p class="sub" id="archive-path">归档：<code id="archive"></code></p><button id="again">重新演示</button></section>
+<p id="status" role="status" aria-live="polite"></p></main>
+<script src="/lock_evidence.js"></script>
+<script>
+const el = id => document.getElementById(id);
+let state, pollTimer, busy = false;
+function scheduleRefresh() {
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(() => refresh().catch(err => el('status').textContent = err.message), 750);
+}
+function countdown() {
+  if (!state?.deadline || busy) return;
+  const seconds = Math.max(0, Math.ceil(state.deadline - Date.now() / 1000));
+  const clock = el(state.phase === 'ticket' ? 'upload-time' : 'confirm-time');
+  clock.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  if (!seconds) scheduleRefresh();
+}
+setInterval(countdown, 1000);
+const labels = {close:'结案',keep_open:'继续排查',unknown:'证据不足'};
+function display(s) {
+  state = s;
+  clearTimeout(pollTimer);
+  const phase = s.phase;
+  el('lab').dataset.phase = phase;
+  el('intro').hidden = phase !== 'idle';
+  el('ticket').hidden = phase !== 'ticket';
+  el('diagnosis').hidden = phase !== 'verdict';
+  el('summary').hidden = !['complete','failed'].includes(phase);
+  if (phase === 'preparing') {
+    el('status').textContent = '正在准备实库工单…';
+    scheduleRefresh();
+  }
+  if (phase === 'ticket') {
+    el('image').value = '';
+    el('download').href = s.image;
+    el('number').textContent = s.number;
+  }
+  if (phase === 'verdict') {
+    const d = s.diagnosis;
+    el('verdict').textContent = labels[d.decision] + ' · ' + d.decision;
+    el('request').textContent = d.readout?.request_id || '未读出';
+    el('observed').textContent = d.observed_at || '无有效采样';
+    el('reason').textContent = d.reason;
+    el('model').textContent = d.model_reason || '无模型解释。';
+    showLockEvidence(el('evidence'), d);
+    el('fields').textContent = JSON.stringify({readout:d.readout, model_verdict:d.model_verdict, observation:d.observation},null,2);
+    el('advance').textContent = s.number === 1 ? '确认收尾，下一张' : '确认收尾，查看结果';
+  }
+  if (!el('summary').hidden) {
+    const result = s.result;
+    el('outcome').textContent = result.pass ? '两例实库验收通过' : '验收未通过';
+    el('results').hidden = !result.database;
+    el('rows').replaceChildren();
+    for (const c of result.database?.cases || []) {
+      const check = result.verification?.cases?.[c.request_id];
+      const tr = el('rows').insertRow();
+      for (const value of [c.case === 'recovered' ? 'A' : 'B',c.request_id,c.decision,c.final_counter_values,
+                           c.final_completion === true ? '已提交' : '未确认',check?.pass ? '通过' : (check?.error || '未通过')]) tr.insertCell().textContent = value;
+    }
+    const messages = result.database ? [result.database.server_version, result.verification?.error] :
+                                      ['中止阶段 ' + result.stage + '。' + result.error, result.archive_error];
+    el('detail').textContent = messages.filter(Boolean).join('　');
+    el('archive-path').hidden = !s.archive;
+    el('archive').textContent = s.archive;
+    el('json').href = '/result/' + s.token;
+  }
+  countdown();
+}
+async function refresh() {
+  const res = await fetch('/state');
+  if (!res.ok) throw Error('读取失败，请刷新。');
+  el('status').textContent = '';
+  display(await res.json());
+}
+async function act(path, message, body) {
+  busy = true;
+  clearTimeout(pollTimer);
+  el('status').textContent = message;
+  document.querySelectorAll('button').forEach(b => b.disabled = true);
+  try {
+    const headers = {'X-Classroom-Action':'1','X-Classroom-Ticket':state.token};
+    if (body) headers['Content-Type'] = 'image/png';
+    const res = await fetch(path,{method:'POST',headers,body});
+    if (!res.ok) {
+      const error = await res.json().catch(() => ({}));
+      await refresh();
+      throw Error(error.error || '操作失败，请核对文件并重试。');
+    }
+    el('status').textContent = '';
+    display(await res.json());
+  } catch (err) {
+    el('status').textContent = err.message;
+  } finally {
+    busy = false;
+    countdown();
+    document.querySelectorAll('button').forEach(b => b.disabled = false);
+  }
+}
+el('start').onclick = el('again').onclick = () => act('/start','正在准备实库工单…');
+el('form').onsubmit = event => {
+  event.preventDefault();
+  act('/upload','正在读图查库…',el('image').files[0]);
+};
+el('advance').onclick = () => act('/advance','正在核对提交结果…');
+refresh().catch(err => el('status').textContent = err.message);
+</script></body></html>

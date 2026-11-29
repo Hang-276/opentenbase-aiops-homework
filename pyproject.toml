@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opentenbase-agentops"
+version = "0.2.0"
+description = "Read-only OpenTenBase inspection and request handover verification"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+otb-agent = "otb_agent.handover:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

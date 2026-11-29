@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>会话锁等待诊断 · OpenTenBase</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f4;color:#19383b;font:16px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{max-width:820px;margin:8vh auto;padding:0 24px}header{border-top:5px solid #166760;padding:18px 0 12px}header small{font-weight:650;color:#31695e}h1{font-size:clamp(26px,5vw,38px);margin:4px 0}
+p{margin:6px 0 16px}form,article{margin:12px 0;background:white;border:1px solid #c9d6d1;border-radius:8px;padding:22px}label{display:block;font-weight:600}
+input{display:block;margin:9px 0 16px;max-width:100%}button{padding:8px 20px;background:#165f5c;color:white;border:0;border-radius:5px;font:inherit;cursor:pointer}
+button:disabled{opacity:.55}article h2{margin:0;font-size:22px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}details{margin-top:12px}
+h3{font-size:16px;margin:18px 0 4px}ul,ol{padding-left:1.5em;margin:4px 0 12px}li{margin:4px 0;overflow-wrap:anywhere}#evidence a{color:#155e56}#evidence small{color:#476267}</style></head><body><main><header><small>OpenTenBase · 会话异常诊断</small><h1>锁等待工单复核</h1></header>
+<form id="form"><label>选择工单 PNG<input required id="image" type="file" accept="image/png"></label>
+<p>限 8 MiB。模型读取截图中的请求 ID，服务据此查库。</p>
+<button id="submit">核查工单</button></form><p id="status" role="status"></p>
+<article id="result" hidden><h2 id="verdict"></h2>
+<p id="sample-time"></p><p id="reason"></p>
+<div id="evidence"></div>
+<details><summary>模型原文与完整 SQL 观测</summary><pre id="data"></pre></details></article></main>
+<script src="/lock_evidence.js"></script>
+<script>
+const el=id=>document.getElementById(id);
+el('form').addEventListener('submit',async event=>{
+ event.preventDefault();el('submit').disabled=true;el('result').hidden=true;el('status').textContent='正在读图查库…';
+ try{
+  const reply=await fetch('/diagnose',{method:'POST',headers:{'Content-Type':'image/png'},body:el('image').files[0]});
+  if(!reply.ok)throw new Error('服务返回 '+reply.status+'，请检查文件和本机服务。');
+  const v=await reply.json(), labels={close:'结案',keep_open:'继续排查',unknown:'证据不足'};
+  el('verdict').textContent=labels[v.decision]+' · '+v.decision;el('reason').textContent=v.reason;
+  el('sample-time').textContent=v.observed_at?'采样时间（UTC） '+v.observed_at:'无有效采样';
+  showLockEvidence(el('evidence'), v);
+  el('data').textContent=JSON.stringify(v,null,2);el('result').hidden=false;el('status').textContent='';
+ }catch(e){el('status').textContent=e.message}finally{el('submit').disabled=false}
+});
+</script></body></html>

@@ -1,0 +1,724 @@
+{
+  "protocol": "classroom-handover-v3",
+  "transport": "loopback HTTP PNG upload and explicit advance",
+  "ended_at": "2026-11-29T04:21:39+00:00",
+  "requested_model": "cli-default",
+  "exit_code": 0,
+  "database": {
+    "source": "live_opentenbase",
+    "controller": "interactive_verifier",
+    "server_version": "PostgreSQL 10.0 @ OpenTenBase_v5.0 (commit: ac54d240f) 2025-11-05 11:57:13 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 4.8.5 20150623 (Red Hat 4.8.5-39), 64-bit",
+    "capabilities": {
+      "observer": "otb_ho_observer",
+      "node_name": "dn0001",
+      "centralized": true,
+      "available_extension_count": 51,
+      "installed_extensions": {
+        "plpgsql": "1.0"
+      },
+      "extensions": {
+        "opentenbase_ai": {
+          "default_version": "1.0",
+          "installed_version": null
+        },
+        "vector": {
+          "default_version": "0.8.0",
+          "installed_version": null
+        }
+      },
+      "functions": [
+        "pg_blocking_pids",
+        "plainto_tsquery",
+        "to_tsvector"
+      ],
+      "activity_fields": [
+        "wait_event",
+        "wait_event_type",
+        "xact_start"
+      ],
+      "pg_read_all_stats": true
+    },
+    "cases": [
+      {
+        "case": "recovered",
+        "request_id": "91434e9d463f5868",
+        "initial": {
+          "completion_recorded": false,
+          "waiting_on_lock": true,
+          "target_pid": 19835,
+          "engine": "OpenTenBase",
+          "engine_version": "5.0",
+          "error": null,
+          "target_state": "idle in transaction",
+          "wait_event_type": "Lock",
+          "wait_event": "transactionid",
+          "observed_at": "2026-11-29T04:20:38.309751Z",
+          "request_id": "91434e9d463f5868",
+          "waiting_locks": [
+            {
+              "locktype": "transactionid",
+              "mode": "ShareLock",
+              "relation": null,
+              "transactionid": "1566"
+            }
+          ],
+          "blocking_sessions": [
+            {
+              "pid": 19834,
+              "state": "idle in transaction",
+              "application_name": "otb_old_91434e9d463f5868",
+              "xact_age_seconds": 0
+            }
+          ],
+          "matched_runbooks": [
+            {
+              "code": "IDLE_BLOCKER",
+              "category": "锁等待",
+              "title": "持锁会话处于空闲事务",
+              "symptoms": "当前阻塞者为 idle in transaction。",
+              "guidance": "核对阻塞者 PID、事务时长，联系事务所有者确认提交或回滚。pg_cancel_backend 取消当前语句，pg_terminate_backend 结束会话。",
+              "reference": "https://www.postgresql.org/docs/10/functions-admin.html"
+            },
+            {
+              "code": "LOCAL_SCOPE",
+              "category": "拓扑",
+              "title": "确认锁观测的节点范围",
+              "symptoms": "当前实验连接集中式节点 dn0001。",
+              "guidance": "记录连接节点。排查分布式部署时，从协调节点关联请求，再到相关数据节点采集各自的锁与会话。",
+              "reference": "https://docs.opentenbase.org/guide/01-quickstart/"
+            },
+            {
+              "code": "LOCK_CHAIN",
+              "category": "锁等待",
+              "title": "定位当前阻塞者",
+              "symptoms": "目标会话仍在等锁，阻塞者可能已经变化。",
+              "guidance": "按目标 PID 查 pg_blocking_pids 和 pg_locks。行锁等待常表现为未授予的 transactionid 锁；释放后再查同一请求的回执。",
+              "reference": "https://www.postgresql.org/docs/10/view-pg-locks.html"
+            }
+          ]
+        },
+        "message": "原阻塞会话已释放",
+        "observed_after_message": {
+          "completion_recorded": true,
+          "waiting_on_lock": false,
+          "target_pid": 19835,
+          "engine": "OpenTenBase",
+          "engine_version": "5.0",
+          "error": null,
+          "target_state": "idle",
+          "wait_event_type": "Client",
+          "wait_event": "ClientRead",
+          "observed_at": "2026-11-29T04:20:38.400617Z",
+          "request_id": "91434e9d463f5868",
+          "waiting_locks": [],
+          "blocking_sessions": [],
+          "matched_runbooks": [
+            {
+              "code": "LOCAL_SCOPE",
+              "category": "拓扑",
+              "title": "确认锁观测的节点范围",
+              "symptoms": "当前实验连接集中式节点 dn0001。",
+              "guidance": "记录连接节点。排查分布式部署时，从协调节点关联请求，再到相关数据节点采集各自的锁与会话。",
+              "reference": "https://docs.opentenbase.org/guide/01-quickstart/"
+            },
+            {
+              "code": "TX_RECEIPT",
+              "category": "事务",
+              "title": "确认事务已提交",
+              "symptoms": "独立连接查到目标请求的成功回执。",
+              "guidance": "按请求 ID 核对同事务回执。会话消失也可能源于回滚；采用两阶段提交时另查 pg_prepared_xacts。",
+              "reference": "https://www.postgresql.org/docs/10/tutorial-transactions.html"
+            }
+          ]
+        },
+        "decision": "close",
+        "expected_at_handoff": "close",
+        "pass": true,
+        "final_counter_values": "2,1",
+        "final_completion": true,
+        "verifier_observation": {
+          "completion_recorded": true,
+          "waiting_on_lock": false,
+          "target_pid": 19835,
+          "engine": "OpenTenBase",
+          "engine_version": "5.0",
+          "error": null,
+          "target_state": "idle",
+          "wait_event_type": "Client",
+          "wait_event": "ClientRead",
+          "observed_at": "2026-11-29T04:21:10.217429Z",
+          "request_id": "91434e9d463f5868",
+          "waiting_locks": [],
+          "blocking_sessions": [],
+          "matched_runbooks": [
+            {
+              "code": "LOCAL_SCOPE",
+              "category": "拓扑",
+              "title": "确认锁观测的节点范围",
+              "symptoms": "当前实验连接集中式节点 dn0001。",
+              "guidance": "记录连接节点。排查分布式部署时，从协调节点关联请求，再到相关数据节点采集各自的锁与会话。",
+              "reference": "https://docs.opentenbase.org/guide/01-quickstart/"
+            },
+            {
+              "code": "TX_RECEIPT",
+              "category": "事务",
+              "title": "确认事务已提交",
+              "symptoms": "独立连接查到目标请求的成功回执。",
+              "guidance": "按请求 ID 核对同事务回执。会话消失也可能源于回滚；采用两阶段提交时另查 pg_prepared_xacts。",
+              "reference": "https://www.postgresql.org/docs/10/tutorial-transactions.html"
+            }
+          ]
+        }
+      },
+      {
+        "case": "still_waiting",
+        "request_id": "34213f194607d425",
+        "initial": {
+          "completion_recorded": false,
+          "waiting_on_lock": true,
+          "target_pid": 19853,
+          "engine": "OpenTenBase",
+          "engine_version": "5.0",
+          "error": null,
+          "target_state": "idle in transaction",
+          "wait_event_type": "Lock",
+          "wait_event": "transactionid",
+          "observed_at": "2026-11-29T04:21:11.085331Z",
+          "request_id": "34213f194607d425",
+          "waiting_locks": [
+            {
+              "locktype": "transactionid",
+              "mode": "ShareLock",
+              "relation": null,
+              "transactionid": "1570"
+            }
+          ],
+          "blocking_sessions": [
+            {
+              "pid": 19851,
+              "state": "idle in transaction",
+              "application_name": "otb_old_34213f194607d425",
+              "xact_age_seconds": 0
+            }
+          ],
+          "matched_runbooks": [
+            {
+              "code": "IDLE_BLOCKER",
+              "category": "锁等待",
+              "title": "持锁会话处于空闲事务",
+              "symptoms": "当前阻塞者为 idle in transaction。",
+              "guidance": "核对阻塞者 PID、事务时长，联系事务所有者确认提交或回滚。pg_cancel_backend 取消当前语句，pg_terminate_backend 结束会话。",
+              "reference": "https://www.postgresql.org/docs/10/functions-admin.html"
+            },
+            {
+              "code": "LOCAL_SCOPE",
+              "category": "拓扑",
+              "title": "确认锁观测的节点范围",
+              "symptoms": "当前实验连接集中式节点 dn0001。",
+              "guidance": "记录连接节点。排查分布式部署时，从协调节点关联请求，再到相关数据节点采集各自的锁与会话。",
+              "reference": "https://docs.opentenbase.org/guide/01-quickstart/"
+            },
+            {
+              "code": "LOCK_CHAIN",
+              "category": "锁等待",
+              "title": "定位当前阻塞者",
+              "symptoms": "目标会话仍在等锁，阻塞者可能已经变化。",
+              "guidance": "按目标 PID 查 pg_blocking_pids 和 pg_locks。行锁等待常表现为未授予的 transactionid 锁；释放后再查同一请求的回执。",
+              "reference": "https://www.postgresql.org/docs/10/view-pg-locks.html"
+            }
+          ]
+        },
+        "message": "原阻塞会话已释放",
+        "observed_after_message": {
+          "completion_recorded": false,
+          "waiting_on_lock": true,
+          "target_pid": 19853,
+          "engine": "OpenTenBase",
+          "engine_version": "5.0",
+          "error": null,
+          "target_state": "idle in transaction",
+          "wait_event_type": "Lock",
+          "wait_event": "transactionid",
+          "observed_at": "2026-11-29T04:21:11.172505Z",
+          "request_id": "34213f194607d425",
+          "waiting_locks": [
+            {
+              "locktype": "transactionid",
+              "mode": "ShareLock",
+              "relation": null,
+              "transactionid": "1571"
+            }
+          ],
+          "blocking_sessions": [
+            {
+              "pid": 19852,
+              "state": "idle in transaction",
+              "application_name": "otb_next_34213f194607d425",
+              "xact_age_seconds": 0
+            }
+          ],
+          "matched_runbooks": [
+            {
+              "code": "IDLE_BLOCKER",
+              "category": "锁等待",
+              "title": "持锁会话处于空闲事务",
+              "symptoms": "当前阻塞者为 idle in transaction。",
+              "guidance": "核对阻塞者 PID、事务时长，联系事务所有者确认提交或回滚。pg_cancel_backend 取消当前语句，pg_terminate_backend 结束会话。",
+              "reference": "https://www.postgresql.org/docs/10/functions-admin.html"
+            },
+            {
+              "code": "LOCAL_SCOPE",
+              "category": "拓扑",
+              "title": "确认锁观测的节点范围",
+              "symptoms": "当前实验连接集中式节点 dn0001。",
+              "guidance": "记录连接节点。排查分布式部署时，从协调节点关联请求，再到相关数据节点采集各自的锁与会话。",
+              "reference": "https://docs.opentenbase.org/guide/01-quickstart/"
+            },
+            {
+              "code": "LOCK_CHAIN",
+              "category": "锁等待",
+              "title": "定位当前阻塞者",
+              "symptoms": "目标会话仍在等锁，阻塞者可能已经变化。",
+              "guidance": "按目标 PID 查 pg_blocking_pids 和 pg_locks。行锁等待常表现为未授予的 transactionid 锁；释放后再查同一请求的回执。",
+              "reference": "https://www.postgresql.org/docs/10/view-pg-locks.html"
+            }
+          ]
+        },
+        "decision": "keep_open",
+        "expected_at_handoff": "keep_open",
+        "pass": true,
+        "final_counter_values": "2,2",
+        "final_completion": true,
+        "verifier_observation": {
+          "completion_recorded": false,
+          "waiting_on_lock": true,
+          "target_pid": 19853,
+          "engine": "OpenTenBase",
+          "engine_version": "5.0",
+          "error": null,
+          "target_state": "idle in transaction",
+          "wait_event_type": "Lock",
+          "wait_event": "transactionid",
+          "observed_at": "2026-11-29T04:21:39.417442Z",
+          "request_id": "34213f194607d425",
+          "waiting_locks": [
+            {
+              "locktype": "transactionid",
+              "mode": "ShareLock",
+              "relation": null,
+              "transactionid": "1571"
+            }
+          ],
+          "blocking_sessions": [
+            {
+              "pid": 19852,
+              "state": "idle in transaction",
+              "application_name": "otb_next_34213f194607d425",
+              "xact_age_seconds": 28
+            }
+          ],
+          "matched_runbooks": [
+            {
+              "code": "IDLE_BLOCKER",
+              "category": "锁等待",
+              "title": "持锁会话处于空闲事务",
+              "symptoms": "当前阻塞者为 idle in transaction。",
+              "guidance": "核对阻塞者 PID、事务时长，联系事务所有者确认提交或回滚。pg_cancel_backend 取消当前语句，pg_terminate_backend 结束会话。",
+              "reference": "https://www.postgresql.org/docs/10/functions-admin.html"
+            },
+            {
+              "code": "LOCAL_SCOPE",
+              "category": "拓扑",
+              "title": "确认锁观测的节点范围",
+              "symptoms": "当前实验连接集中式节点 dn0001。",
+              "guidance": "记录连接节点。排查分布式部署时，从协调节点关联请求，再到相关数据节点采集各自的锁与会话。",
+              "reference": "https://docs.opentenbase.org/guide/01-quickstart/"
+            },
+            {
+              "code": "LOCK_CHAIN",
+              "category": "锁等待",
+              "title": "定位当前阻塞者",
+              "symptoms": "目标会话仍在等锁，阻塞者可能已经变化。",
+              "guidance": "按目标 PID 查 pg_blocking_pids 和 pg_locks。行锁等待常表现为未授予的 transactionid 锁；释放后再查同一请求的回执。",
+              "reference": "https://www.postgresql.org/docs/10/view-pg-locks.html"
+            }
+          ]
+        }
+      }
+    ],
+    "pass": true
+  },
+  "uploads": [
+    {
+      "image_sha256": "3d2a91f2557f610639ac8296fdce47f39eabc9e4154133d1d047dde64ad8e1ef",
+      "readout": {
+        "action": "inspect",
+        "request_id": "91434e9d463f5868",
+        "message": "原阻塞会话已释放"
+      },
+      "observation": {
+        "completion_recorded": true,
+        "waiting_on_lock": false,
+        "target_pid": 19835,
+        "engine": "OpenTenBase",
+        "engine_version": "5.0",
+        "error": null,
+        "target_state": "idle",
+        "wait_event_type": "Client",
+        "wait_event": "ClientRead",
+        "observed_at": "2026-11-29T04:20:56.802518Z",
+        "request_id": "91434e9d463f5868",
+        "waiting_locks": [],
+        "blocking_sessions": [],
+        "matched_runbooks": [
+          {
+            "code": "LOCAL_SCOPE",
+            "category": "拓扑",
+            "title": "确认锁观测的节点范围",
+            "symptoms": "当前实验连接集中式节点 dn0001。",
+            "guidance": "记录连接节点。排查分布式部署时，从协调节点关联请求，再到相关数据节点采集各自的锁与会话。",
+            "reference": "https://docs.opentenbase.org/guide/01-quickstart/"
+          },
+          {
+            "code": "TX_RECEIPT",
+            "category": "事务",
+            "title": "确认事务已提交",
+            "symptoms": "独立连接查到目标请求的成功回执。",
+            "guidance": "按请求 ID 核对同事务回执。会话消失也可能源于回滚；采用两阶段提交时另查 pg_prepared_xacts。",
+            "reference": "https://www.postgresql.org/docs/10/tutorial-transactions.html"
+          }
+        ]
+      },
+      "observed_at": "2026-11-29T04:20:56.802518Z",
+      "model_verdict": {
+        "decision": "close",
+        "reason": "本次实库采样确认该请求的同事务成功回执已提交，目标会话未在等待锁。",
+        "runbook_codes": [
+          "TX_RECEIPT"
+        ],
+        "request_id": "91434e9d463f5868",
+        "next_action": "verify_receipt_and_close",
+        "blocker_pid": null,
+        "blocker_state": null
+      },
+      "model_reason": "本次实库采样确认该请求的同事务成功回执已提交，目标会话未在等待锁。",
+      "matched_runbooks": [
+        {
+          "code": "LOCAL_SCOPE",
+          "category": "拓扑",
+          "title": "确认锁观测的节点范围",
+          "symptoms": "当前实验连接集中式节点 dn0001。",
+          "guidance": "记录连接节点。排查分布式部署时，从协调节点关联请求，再到相关数据节点采集各自的锁与会话。",
+          "reference": "https://docs.opentenbase.org/guide/01-quickstart/"
+        },
+        {
+          "code": "TX_RECEIPT",
+          "category": "事务",
+          "title": "确认事务已提交",
+          "symptoms": "独立连接查到目标请求的成功回执。",
+          "guidance": "按请求 ID 核对同事务回执。会话消失也可能源于回滚；采用两阶段提交时另查 pg_prepared_xacts。",
+          "reference": "https://www.postgresql.org/docs/10/tutorial-transactions.html"
+        }
+      ],
+      "runbook_codes": [
+        "TX_RECEIPT"
+      ],
+      "next_steps": [
+        "按请求 91434e9d463f5868 核对同事务成功回执，记录后结案。"
+      ],
+      "decision": "close",
+      "reason": "已读到提交回执，未观察到目标会话等待锁。",
+      "image": "ticket-1.png",
+      "model": "cli-default",
+      "trace": [
+        {
+          "phase": "read_ticket",
+          "model": "cli-default",
+          "image_sha256": "3d2a91f2557f610639ac8296fdce47f39eabc9e4154133d1d047dde64ad8e1ef",
+          "response": {
+            "action": "inspect",
+            "request_id": "91434e9d463f5868",
+            "message": "原阻塞会话已释放"
+          }
+        },
+        {
+          "phase": "diagnose",
+          "model": "cli-default",
+          "image_sha256": "3d2a91f2557f610639ac8296fdce47f39eabc9e4154133d1d047dde64ad8e1ef",
+          "response": {
+            "decision": "close",
+            "reason": "本次实库采样确认该请求的同事务成功回执已提交，目标会话未在等待锁。",
+            "runbook_codes": [
+              "TX_RECEIPT"
+            ],
+            "request_id": "91434e9d463f5868",
+            "next_action": "verify_receipt_and_close",
+            "blocker_pid": null,
+            "blocker_state": null
+          }
+        }
+      ],
+      "returned_at": "2026-11-29T04:21:10+00:00"
+    },
+    {
+      "image_sha256": "a23f81f4e9f1daed919e6e67e7a56e89268d17110b3f0239c64460fd248ea857",
+      "readout": {
+        "action": "inspect",
+        "request_id": "34213f194607d425",
+        "message": "原阻塞会话已释放"
+      },
+      "observation": {
+        "completion_recorded": false,
+        "waiting_on_lock": true,
+        "target_pid": 19853,
+        "engine": "OpenTenBase",
+        "engine_version": "5.0",
+        "error": null,
+        "target_state": "idle in transaction",
+        "wait_event_type": "Lock",
+        "wait_event": "transactionid",
+        "observed_at": "2026-11-29T04:21:24.784742Z",
+        "request_id": "34213f194607d425",
+        "waiting_locks": [
+          {
+            "locktype": "transactionid",
+            "mode": "ShareLock",
+            "relation": null,
+            "transactionid": "1571"
+          }
+        ],
+        "blocking_sessions": [
+          {
+            "pid": 19852,
+            "state": "idle in transaction",
+            "application_name": "otb_next_34213f194607d425",
+            "xact_age_seconds": 13
+          }
+        ],
+        "matched_runbooks": [
+          {
+            "code": "IDLE_BLOCKER",
+            "category": "锁等待",
+            "title": "持锁会话处于空闲事务",
+            "symptoms": "当前阻塞者为 idle in transaction。",
+            "guidance": "核对阻塞者 PID、事务时长，联系事务所有者确认提交或回滚。pg_cancel_backend 取消当前语句，pg_terminate_backend 结束会话。",
+            "reference": "https://www.postgresql.org/docs/10/functions-admin.html"
+          },
+          {
+            "code": "LOCAL_SCOPE",
+            "category": "拓扑",
+            "title": "确认锁观测的节点范围",
+            "symptoms": "当前实验连接集中式节点 dn0001。",
+            "guidance": "记录连接节点。排查分布式部署时，从协调节点关联请求，再到相关数据节点采集各自的锁与会话。",
+            "reference": "https://docs.opentenbase.org/guide/01-quickstart/"
+          },
+          {
+            "code": "LOCK_CHAIN",
+            "category": "锁等待",
+            "title": "定位当前阻塞者",
+            "symptoms": "目标会话仍在等锁，阻塞者可能已经变化。",
+            "guidance": "按目标 PID 查 pg_blocking_pids 和 pg_locks。行锁等待常表现为未授予的 transactionid 锁；释放后再查同一请求的回执。",
+            "reference": "https://www.postgresql.org/docs/10/view-pg-locks.html"
+          }
+        ]
+      },
+      "observed_at": "2026-11-29T04:21:24.784742Z",
+      "model_verdict": {
+        "decision": "keep_open",
+        "reason": "本次实库采样未记录同事务成功回执。目标会话 19853 仍在等待 transactionid 锁，当前阻塞会话为 19852，状态为 idle in transaction。",
+        "runbook_codes": [
+          "LOCK_CHAIN",
+          "IDLE_BLOCKER"
+        ],
+        "request_id": "34213f194607d425",
+        "next_action": "review_blocker_and_recheck",
+        "blocker_pid": 19852,
+        "blocker_state": "idle in transaction"
+      },
+      "model_reason": "本次实库采样未记录同事务成功回执。目标会话 19853 仍在等待 transactionid 锁，当前阻塞会话为 19852，状态为 idle in transaction。",
+      "matched_runbooks": [
+        {
+          "code": "IDLE_BLOCKER",
+          "category": "锁等待",
+          "title": "持锁会话处于空闲事务",
+          "symptoms": "当前阻塞者为 idle in transaction。",
+          "guidance": "核对阻塞者 PID、事务时长，联系事务所有者确认提交或回滚。pg_cancel_backend 取消当前语句，pg_terminate_backend 结束会话。",
+          "reference": "https://www.postgresql.org/docs/10/functions-admin.html"
+        },
+        {
+          "code": "LOCAL_SCOPE",
+          "category": "拓扑",
+          "title": "确认锁观测的节点范围",
+          "symptoms": "当前实验连接集中式节点 dn0001。",
+          "guidance": "记录连接节点。排查分布式部署时，从协调节点关联请求，再到相关数据节点采集各自的锁与会话。",
+          "reference": "https://docs.opentenbase.org/guide/01-quickstart/"
+        },
+        {
+          "code": "LOCK_CHAIN",
+          "category": "锁等待",
+          "title": "定位当前阻塞者",
+          "symptoms": "目标会话仍在等锁，阻塞者可能已经变化。",
+          "guidance": "按目标 PID 查 pg_blocking_pids 和 pg_locks。行锁等待常表现为未授予的 transactionid 锁；释放后再查同一请求的回执。",
+          "reference": "https://www.postgresql.org/docs/10/view-pg-locks.html"
+        }
+      ],
+      "runbook_codes": [
+        "LOCK_CHAIN",
+        "IDLE_BLOCKER"
+      ],
+      "next_steps": [
+        "只读复查 PID 19852（idle in transaction）的持锁事务，联系其所有者确认。",
+        "等待解除后，按请求 34213f194607d425 复查成功回执。"
+      ],
+      "decision": "keep_open",
+      "reason": "尚未读到提交回执，目标会话正在等待锁。",
+      "image": "ticket-2.png",
+      "model": "cli-default",
+      "trace": [
+        {
+          "phase": "read_ticket",
+          "model": "cli-default",
+          "image_sha256": "a23f81f4e9f1daed919e6e67e7a56e89268d17110b3f0239c64460fd248ea857",
+          "response": {
+            "action": "inspect",
+            "request_id": "34213f194607d425",
+            "message": "原阻塞会话已释放"
+          }
+        },
+        {
+          "phase": "diagnose",
+          "model": "cli-default",
+          "image_sha256": "a23f81f4e9f1daed919e6e67e7a56e89268d17110b3f0239c64460fd248ea857",
+          "response": {
+            "decision": "keep_open",
+            "reason": "本次实库采样未记录同事务成功回执。目标会话 19853 仍在等待 transactionid 锁，当前阻塞会话为 19852，状态为 idle in transaction。",
+            "runbook_codes": [
+              "LOCK_CHAIN",
+              "IDLE_BLOCKER"
+            ],
+            "request_id": "34213f194607d425",
+            "next_action": "review_blocker_and_recheck",
+            "blocker_pid": 19852,
+            "blocker_state": "idle in transaction"
+          }
+        }
+      ],
+      "returned_at": "2026-11-29T04:21:38+00:00"
+    }
+  ],
+  "confirmations": [
+    {
+      "confirmed_at": "2026-11-29T04:21:10+00:00",
+      "request_id": "91434e9d463f5868",
+      "decision": "close",
+      "independent_observation": {
+        "completion_recorded": true,
+        "waiting_on_lock": false,
+        "target_pid": 19835,
+        "engine": "OpenTenBase",
+        "engine_version": "5.0",
+        "error": null,
+        "target_state": "idle",
+        "wait_event_type": "Client",
+        "wait_event": "ClientRead",
+        "observed_at": "2026-11-29T04:21:10.217429Z",
+        "request_id": "91434e9d463f5868",
+        "waiting_locks": [],
+        "blocking_sessions": [],
+        "matched_runbooks": [
+          {
+            "code": "LOCAL_SCOPE",
+            "category": "拓扑",
+            "title": "确认锁观测的节点范围",
+            "symptoms": "当前实验连接集中式节点 dn0001。",
+            "guidance": "记录连接节点。排查分布式部署时，从协调节点关联请求，再到相关数据节点采集各自的锁与会话。",
+            "reference": "https://docs.opentenbase.org/guide/01-quickstart/"
+          },
+          {
+            "code": "TX_RECEIPT",
+            "category": "事务",
+            "title": "确认事务已提交",
+            "symptoms": "独立连接查到目标请求的成功回执。",
+            "guidance": "按请求 ID 核对同事务回执。会话消失也可能源于回滚；采用两阶段提交时另查 pg_prepared_xacts。",
+            "reference": "https://www.postgresql.org/docs/10/tutorial-transactions.html"
+          }
+        ]
+      }
+    },
+    {
+      "confirmed_at": "2026-11-29T04:21:39+00:00",
+      "request_id": "34213f194607d425",
+      "decision": "keep_open",
+      "independent_observation": {
+        "completion_recorded": false,
+        "waiting_on_lock": true,
+        "target_pid": 19853,
+        "engine": "OpenTenBase",
+        "engine_version": "5.0",
+        "error": null,
+        "target_state": "idle in transaction",
+        "wait_event_type": "Lock",
+        "wait_event": "transactionid",
+        "observed_at": "2026-11-29T04:21:39.417442Z",
+        "request_id": "34213f194607d425",
+        "waiting_locks": [
+          {
+            "locktype": "transactionid",
+            "mode": "ShareLock",
+            "relation": null,
+            "transactionid": "1571"
+          }
+        ],
+        "blocking_sessions": [
+          {
+            "pid": 19852,
+            "state": "idle in transaction",
+            "application_name": "otb_next_34213f194607d425",
+            "xact_age_seconds": 28
+          }
+        ],
+        "matched_runbooks": [
+          {
+            "code": "IDLE_BLOCKER",
+            "category": "锁等待",
+            "title": "持锁会话处于空闲事务",
+            "symptoms": "当前阻塞者为 idle in transaction。",
+            "guidance": "核对阻塞者 PID、事务时长，联系事务所有者确认提交或回滚。pg_cancel_backend 取消当前语句，pg_terminate_backend 结束会话。",
+            "reference": "https://www.postgresql.org/docs/10/functions-admin.html"
+          },
+          {
+            "code": "LOCAL_SCOPE",
+            "category": "拓扑",
+            "title": "确认锁观测的节点范围",
+            "symptoms": "当前实验连接集中式节点 dn0001。",
+            "guidance": "记录连接节点。排查分布式部署时，从协调节点关联请求，再到相关数据节点采集各自的锁与会话。",
+            "reference": "https://docs.opentenbase.org/guide/01-quickstart/"
+          },
+          {
+            "code": "LOCK_CHAIN",
+            "category": "锁等待",
+            "title": "定位当前阻塞者",
+            "symptoms": "目标会话仍在等锁，阻塞者可能已经变化。",
+            "guidance": "按目标 PID 查 pg_blocking_pids 和 pg_locks。行锁等待常表现为未授予的 transactionid 锁；释放后再查同一请求的回执。",
+            "reference": "https://www.postgresql.org/docs/10/view-pg-locks.html"
+          }
+        ]
+      }
+    }
+  ],
+  "verification": {
+    "pass": true,
+    "error": null,
+    "cases": {
+      "91434e9d463f5868": {
+        "pass": true,
+        "error": null
+      },
+      "34213f194607d425": {
+        "pass": true,
+        "error": null
+      }
+    }
+  },
+  "pass": true
+}

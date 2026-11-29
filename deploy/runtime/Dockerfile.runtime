@@ -1,0 +1,36 @@
+FROM centos@sha256:be65f488b7764ad3638f236b7b515b3678369a5124c47b8d32916d6487418ea4
+
+LABEL org.opencontainers.image.title="OpenTenBase AgentOps local runtime"
+LABEL org.opencontainers.image.source="https://github.com/OpenTenBase/OpenTenBase-DevEnv"
+LABEL org.opencontainers.image.revision="ef0cb27fe28aef9816e95c95dbf7d2b94beb4496"
+
+COPY centos-vault.repo /tmp/centos-vault.repo
+RUN rm -f /etc/yum.repos.d/*.repo && \
+    cp /tmp/centos-vault.repo /etc/yum.repos.d/centos-vault.repo && \
+    yum install -y openssh-server openssh-clients sudo \
+      libstdc++ libgcc libxml2 openssl-libs libcurl zlib readline \
+      tar gzip which iproute net-tools procps-ng && \
+    yum clean all && \
+    rm -rf /var/cache/yum /tmp/centos-vault.repo
+
+RUN mkdir -p /data && \
+    useradd -m -d /data/opentenbase -s /bin/bash opentenbase && \
+    usermod --lock opentenbase && \
+    mkdir -p /run/sshd /data/opentenbase/.ssh && \
+    chmod 700 /data/opentenbase/.ssh && \
+    chown -R opentenbase:opentenbase /data/opentenbase && \
+    printf 'opentenbase ALL=(opentenbase) NOPASSWD: ALL\n' > /etc/sudoers.d/opentenbase-self && \
+    chmod 440 /etc/sudoers.d/opentenbase-self && \
+    printf '\nexport LD_LIBRARY_PATH=/data/opentenbase/install/opentenbase/5.21.8/lib\nexport PATH=/data/opentenbase/install/opentenbase/5.21.8/bin:$PATH\n' >> /data/opentenbase/.bashrc && \
+    printf 'Port 22\nProtocol 2\nPasswordAuthentication yes\nChallengeResponseAuthentication no\nUsePAM no\nPermitRootLogin no\nAllowUsers opentenbase\nX11Forwarding no\nPidFile /run/sshd.pid\n' > /etc/ssh/sshd_config
+
+COPY artifacts/opentenbase_ctl /data/opentenbase/opentenbase_ctl
+COPY artifacts/opentenbase-5.21.8-i.x86_64.tar.gz /data/opentenbase/opentenbase-5.21.8-i.x86_64.tar.gz
+COPY artifacts/postgres.conf /data/opentenbase/postgres.conf
+COPY entrypoint.sh /usr/local/sbin/otb-entrypoint
+RUN chmod 755 /data/opentenbase/opentenbase_ctl /usr/local/sbin/otb-entrypoint && \
+    chown -R opentenbase:opentenbase /data/opentenbase
+
+WORKDIR /data/opentenbase
+EXPOSE 22 11000 11001 11003
+ENTRYPOINT ["/usr/local/sbin/otb-entrypoint"]
